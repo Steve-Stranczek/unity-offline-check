@@ -306,4 +306,30 @@ float3 PositivePow(float3 base, float3 power) { return pow(abs(base), power); }
 float4 PositivePow(float4 base, float4 power) { return pow(abs(base), power); }
 real LerpWhiteTo(real b, real t) { real oneMinusT = 1.0 - t; return oneMinusT + b * t; }
 
+// ---- Alpha clipping (URP's ShaderVariablesFunctions.hlsl) ----
+half AlphaDiscard(half alpha, half cutoff, half offset = half(0.0))
+{
+    #if defined(_ALPHATEST_ON)
+    clip(alpha - (cutoff + offset));
+    #endif
+    return alpha;
+}
+
+// ---- Packing.hlsl normal unpacking (DXT5nm/BC5 layout, as on the Windows player) ----
+real3 UnpackNormalAG(real4 packedNormal, real scale = 1.0)
+{
+    real3 normal;
+    normal.xy = packedNormal.ag * 2.0 - 1.0;
+    normal.xy *= scale;
+    normal.z = max(1.0e-16, sqrt(1.0 - saturate(dot(normal.xy, normal.xy))));
+    return normal;
+}
+real3 UnpackNormalmapRGorAG(real4 packedNormal, real scale = 1.0)
+{
+    packedNormal.a *= packedNormal.r;
+    return UnpackNormalAG(packedNormal, scale);
+}
+real3 UnpackNormal(real4 packedNormal) { return UnpackNormalmapRGorAG(packedNormal, 1.0); }
+real3 UnpackNormalScale(real4 packedNormal, real bumpScale) { return UnpackNormalmapRGorAG(packedNormal, bumpScale); }
+
 #endif // UNIVERSAL_PIPELINE_CORE_INCLUDED
